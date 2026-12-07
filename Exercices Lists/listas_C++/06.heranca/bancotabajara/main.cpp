@@ -1,11 +1,13 @@
 /* 
-O trabalho final da disciplina, constado no plano de ensino como T2, será procedido da seguinte forma:
+ALuna: Mirela Pedro Tereza
+Matrícula: 26102209
 
-** Postagem (SOMENTE) até dia 10/12/2026. Pede-se: Apresentação em vídeo de no máximo 8 minutos, contendo: (i) breve descrição do problema a ser resolvido (slides é opcional), (ii) demonstração de partes importantes do código, (iii) execução do programa desenvolvido.
-
-** O trabalho é de ementa aberta, ou seja, o aluno pode escolher o que implementar. Os requisitos mínimos abaixo são colocados:
-
+FEITOS: 
 - Implementar em Linguagem C++ e Orientação à Objetos;
+
+-------
+
+NÃO FEITOS AINDA:
 
 - O sistema deve implementar persistência de dados, ou seja, salvar em arquivo de texto (ou opcionalmente, em banco de dados -- tutorial adicional). A persistência deve ler os dados do arquivo ao carregar, e salvar em momentos oportunos (à definição do aluno).
 
@@ -14,10 +16,11 @@ O trabalho final da disciplina, constado no plano de ensino como T2, será proce
 - Enviar em arquivo padrão ZIP (obrigatório) do projeto completo, de modo que o mesmo possa ser totalmente compilado da forma padrão (g++ *.cpp -o executavel).
 */
 
-// -------------- AICIONAR IDs PARA OS OBJETOS PARA REALIZAR PERSISTENCIA DE DADOS RELACINAL -------------------
+// -------------- AICIONAR IDs PARA OS OBJETOS PARA REALIZAR PERSISTENCIA DE DADOS RELACIONAL -------------------
 
 
 #include <iostream>
+#include <fstream>
 #include <vector>
 #include "conta.hpp"
 
@@ -25,20 +28,28 @@ using namespace std;
 
 void mostrarMenu();
 bool cadastrarCliente(vector <Cliente> listaClientes);
-void abrirConta(vector <Conta> listaContas, Cliente *cliente);
+bool abrirConta(vector <Conta> listaContas, Cliente *cliente);
 bool removerCliente(vector <Cliente> listaClientes);
 void mostrarClientes(vector <Cliente> &listaClientes);
 void listarContas(vector <Conta> &listaContas);
 bool transferir(vector <Conta> listaContas);
-bool salvarDados();
-bool restaurarDados();
+bool salvarDados(string nomeArquivoCliente, string nomeArquivoConta, vector<Cliente> listaClientes, vector<Conta> listaContas);
+bool restaurarDados(string nomeArquivoCliente, string nomeArquivoConta, vector<Cliente> listaClientes, vector<Conta> listaContas);
 int selecionarCliente(vector <Cliente> listaClientes);
 int selecionarConta(vector <Conta> listaContas);
+int verificarExistenciaDeContaCliente(vector <Conta> listarContas, int idCliente);
+int verificarExistenciaDeConta(vector <Conta> listarContas, int idConta);
+int verificarExistenciaDeCliente(vector <Cliente> listarClientes, int idCliente);
 
+#define NOMEARQUIVOCLIENTES "dadosClientes.txt"
+#define NOMEARQUIVOCONTAS "dadosContas.txt"
 
 int main(){
     float auxFloat;
     bool auxBool;
+    int auxInt;
+    char auxChar;
+    Cliente *cliente = NULL;
     int opcaoMenu;
     vector <Cliente> listaClientes;
     vector <Conta> listaContas;
@@ -49,7 +60,16 @@ int main(){
         cin.ignore();
 
         if(opcaoMenu == 0) {
-            salvarDados();
+            auxBool = salvarDados(NOMEARQUIVOCLIENTES, NOMEARQUIVOCONTAS, listaClientes, listaContas);
+
+            if(!auxBool){
+                cout << "Falha ao salvar os dados, ainda deseja continuar? (Y/N) "<<endl;
+                cin >> auxChar;
+                cin.ignore();
+
+                if(auxChar == 'Y'){break;}
+                else{continue;}
+            }
             break;
         }
 
@@ -67,7 +87,10 @@ int main(){
                 mostrarClientes(listaClientes);
                 break;
             case 4:
-                abrirConta();
+                auxInt = selecionarCliente(listaClientes);
+                auxBool = abrirConta(listaContas, &(listaClientes.at(auxInt)));
+                if(auxBool) {cout << "Conta aberta com sucesso!" << endl;}
+                else{cout << "Falha no processo!" << endl;}
                 break;
             case 5:
                 listarContas(listaContas);
@@ -96,6 +119,18 @@ int main(){
                 auxBool = transferir(listaContas);
                 if(auxBool) {cout << "Transferência realizada com sucesso!" << endl;}
                 else{cout << "Falha na transferência!" << endl;}
+
+                break;
+            case 9:
+                auxBool = salvarDados(NOMEARQUIVOCLIENTES, NOMEARQUIVOCONTAS, listaClientes, listaContas);
+                if(auxBool) {cout << "Dados salvos com sucesso!" << endl;}
+                else{cout << "Falha ao salvar!" << endl;}
+
+                break;
+            case 10:
+                auxBool = restaurarDados(NOMEARQUIVOCLIENTES, NOMEARQUIVOCONTAS, listaClientes, listaContas);
+                if(auxBool) {cout << "Dados resturados com sucesso!" << endl;}
+                else{cout << "Falha na restauração!" << endl;}
 
                 break;
             default:
@@ -141,25 +176,51 @@ bool cadastrarCliente(vector <Cliente> listaClientes){
     }
 
     cout << "NOME........: ";
-    getline(nome, cin);
+    getline(cin, nome);
 
     cout << "ENDEREÇO....: ";
-    getline(endereco, cin);
+    getline(cin, endereco);
 
     cout << "PROFISSÃO...: ";
-    getline(profissao, cin);
+    getline(cin, profissao);
 
     cout << "SALÁRIO.....: ";
     cin >> salario;
     cin.ignore();
 
-    listaClientes.push_back(Cliente(nome, endereco, profissao, salario));
+    listaClientes.push_back(Cliente(id, nome, endereco, profissao, salario));
 
     return true;
 }
 
-void abrirConta(vector <Conta> listaContas, Cliente *cliente){
-    
+bool abrirConta(vector <Conta> listaContas, Cliente *cliente){
+    int id, idCliente;
+    float saldo, limite;
+    char auxChar;
+
+    cout << "ID.....: ";  
+    cin >> id;
+    cin.ignore();
+
+    if(verificarExistenciaDeConta(listaContas, id)) {
+        cout << "Id de conta já cadastrado!" << endl;
+        return false;
+    }
+
+    cout << "SALDO.....: ";
+    cin >> saldo;
+    cin.ignore();
+
+    cout << "Conta Especial? (Y/N)" << endl;
+    if(auxChar == 'Y'){
+        cout << "LIMITE.....: ";
+        cin >> limite;
+        cin.ignore();
+        // aqui esta com erro por causa do ponteiro
+        listaContas.push_back(ContaEspecial(saldo, limite, id, (*cliente).GetId()));
+    } else {listaContas.push_back(Conta(saldo, id, (*cliente).GetId()));}
+
+    return true;
 }
 
 bool removerCliente(vector <Cliente> listaClientes){
@@ -176,7 +237,7 @@ void mostrarClientes(vector <Cliente> &listaClientes){
 
 void listarContas(vector <Conta> &listaContas){
     cout << "=========================\nLISTA DE CONTAS\n========================="<<endl;
-    for(size_t i = 0; i < listaContas; i++){
+    for(size_t i = 0; i < listaContas.size(); i++){
         cout << "Index da Conta: " << i << "\n" << listaContas.at(i).toString();
     }
 }
@@ -232,9 +293,89 @@ int verificarExistenciaDeConta(vector <Conta> listarContas, int idConta){
     return false;
 }
 
-int verificarExistenciaDeCliente(vector <Cliete> listarClietes, int idCliente){
-    for(size_t i = 0; i < listarClietes.size(); i ++){
-        if(listarClietes.at(i).GetId() == idCliente) return true;
+int verificarExistenciaDeCliente(vector <Cliente> listarClientes, int idCliente){
+    for(size_t i = 0; i < listarClientes.size(); i ++){
+        if(listarClientes.at(i).GetId() == idCliente) return true;
     }
     return false;
 }
+
+bool salvarDados(string nomeArquivoCliente, string nomeArquivoConta, vector<Cliente> listaClientes, vector<Conta> listaContas){
+    ofstream fp;
+    fp.open(nomeArquivoCliente);
+
+    //Verificando se o arquivo está aberto
+    if(fp.is_open() == false) {
+        cout << "Erro, o arquivo não abriu." << endl;
+        return false;
+    }
+
+    for(size_t i=0; i < listaClientes.size(); i++){
+        fp << listaClientes.at(i).toSave();
+    }
+    fp.close();
+
+    fp.open(nomeArquivoConta);
+
+    //Verificando se o arquivo está aberto
+    if(fp.is_open() == false) {
+        cout << "Erro, o arquivo não abriu." << endl;
+        return false;
+    }
+
+    for(size_t i=0; i < listaContas.size(); i++){
+        fp << listaContas.at(i).toSave();
+    }
+    fp.close();
+
+    return true;
+}
+
+// ------------------ TEM QUE ARRUMAR ISSO AQUI
+bool restaurarDados(string nomeArquivoCliente, string nomeArquivoConta, vector<Cliente> listaClientes, vector<Conta> listaContas){
+    string dados;
+    bool auxBool;
+
+    ifstream fp;
+    fp.open(nomeArquivoCliente);
+
+    if(fp.is_open() == false){
+        cout << "Error, database file don't found!" << endl;
+        return false;
+    }
+
+    for(size_t i = 0; i < listaClientes.size(); i++){
+        getline(fp, dados);
+        auxBool = listaClientes[i].toRestore(dados);
+        if(auxBool){
+            cout << "[" << i << "]" << "Dados resturados"<<endl;
+        } else {
+            cout << "[" << i << "]" << "Erro ao restaurar"<<endl;
+        }
+    }
+
+    fp.close();
+
+    fp.open(nomeArquivoConta);
+
+    if(fp.is_open() == false){
+        cout << "Error, database file don't found!" << endl;
+        return false;
+    }
+
+    for(size_t i = 0; i < listaContas.size(); i++){
+        getline(fp, dados);
+        auxBool = listaContas[i].toRestore(dados);
+        if(auxBool){
+            cout << "[" << i << "]" << "Dados resturados"<<endl;
+        } else {
+            cout << "[" << i << "]" << "Erro ao restaurar"<<endl;
+        }
+    }
+
+    fp.close();
+
+    return true;
+}
+
+
