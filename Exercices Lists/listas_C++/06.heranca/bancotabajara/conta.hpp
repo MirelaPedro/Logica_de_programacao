@@ -1,3 +1,8 @@
+/* 
+ALuna: Mirela Pedro Tereza
+Matrícula: 26102209
+*/
+
 #ifndef __CONTA__
 #define __CONTA__
 
@@ -6,6 +11,8 @@
 #include <string>
 
 using namespace std;
+
+#define IDNONE -1
 
 class Cliente{
     private:
@@ -16,7 +23,7 @@ class Cliente{
         float salario;
 
     public:
-        Cliente( int id, string nome, string endereco, string profissao, float salario){
+        Cliente(int id, string nome, string endereco, string profissao, float salario){
             this->nome = nome;
             this->endereco = endereco;
             this->profissao = profissao;
@@ -28,11 +35,20 @@ class Cliente{
 
         string toString(){
             stringstream stt;
-
             stt <<"---------------" << endl;
             stt <<"Nome: " << this->nome << "\nEndereço: " << this->endereco << "\nProfissão: " << this->profissao << "\nSalário: " << this->salario << endl;
             stt <<"---------------" << endl;
             return stt.str();
+        }
+
+        string toSave(){
+            stringstream stt;
+            stt <<this->id << "&" << this->nome << "&" << this->endereco << "&" << this->profissao << "&" << this->salario << endl;
+            return stt.str();
+        }
+
+        bool toRestore(string dados){
+            return true;
         }
 };
 
@@ -40,27 +56,30 @@ class Cliente{
 class Conta{
     protected:
         int id;
-        Cliente idCliente;
+        int idCliente;
         float saldo;
 
     public:
         Conta(){
-            this->cliente = 0;
+            this->id = IDNONE;
             this->saldo = 0;
+            this->idCliente = IDNONE;
         }
         Conta(float saldo, int id, int idCliente){
             this->saldo = saldo;
             this->idCliente = idCliente;
+            this->id = id;
         }
 
         int GetId() const {return this->id;}
         int GetIdCliente() const {return this->idCliente;}
 
-        void depositar(float valor){
+        bool depositar(float valor){
             this->saldo += valor;
+            return true;
         }
 
-        bool sacar(float valor){
+        virtual bool sacar(float valor){
             if(valor > saldo){
                 return false;
             }
@@ -69,13 +88,12 @@ class Conta{
         }
 
         string toString(){
-            string st;
-            st = 'Saldo: ';
-            st += this->saldo;
-            return st;
+            stringstream st;
+            st << "Saldo: " << this->saldo << endl;
+            return st.str();
         }
 
-        bool transferir(Conta conta){
+        virtual bool transferir(Conta conta){
             cout << "Valor que deseja transferir: ";
             float valor;
             cin >> valor;
@@ -84,19 +102,27 @@ class Conta{
             return true;
         }
 
+        virtual string toSave(){
+            stringstream stt;
+            stt <<this->id << "&" << this->idCliente << "&" << this->saldo << endl;
+            return stt.str();
+        }
         
+        bool toRestore(string dados){
+            return true;
+        }
 };
 
 class ContaEspecial : public Conta{
     private:
         float limiteAtual, limite;
     public:
-        ContaEspecial(float saldo, float limite, int id, int idCliente) : Conta(saldo, idCliente){
+        ContaEspecial(float saldo, float limite, int id, int idCliente) : Conta(saldo, id, idCliente){
             this->limite = limite;
             this->limiteAtual = limite;
         }
 
-        bool sacar(float valor){
+        virtual bool sacar(float valor){
             if(valor > (this->saldo)){
                 if((valor - this->saldo) > this->limiteAtual) return false;
 
@@ -108,7 +134,7 @@ class ContaEspecial : public Conta{
             return true;
         }
 
-        bool transferir(Conta conta){
+        virtual bool transferir(Conta conta){
             cout << "Valor que deseja transferir: ";
             float valor;
             cin >> valor;
@@ -116,6 +142,12 @@ class ContaEspecial : public Conta{
 
             conta.depositar(valor);
             return true;
+        }
+
+        virtual string toSave(){
+            stringstream stt;
+            stt <<this->id << "&" << this->idCliente << "&" << this->saldo << "&" << this->limite << "&" << this->limiteAtual << endl;
+            return stt.str();
         }
 
         bool restaurarLimite(){this->limiteAtual = this->limite;}
